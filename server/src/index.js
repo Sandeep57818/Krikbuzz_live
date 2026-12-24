@@ -5,6 +5,9 @@ const store = require('./services/ballStore');
 const { createHub } = require('./ws/hub');
 const { Simulator } = require('./services/simulator');
 const { toBallMessage } = require('./services/messages');
+const predStore = require('./services/predictionStore');
+const { generateCommentary } = require('./services/commentary');
+const { overFinished, scoreOver } = require('./services/predictionService');
 
 if (!process.env.JWT_SECRET) {
   console.error('JWT_SECRET is missing in .env');
@@ -26,7 +29,20 @@ server.listen(PORT, async () => {
       matchId: 'demo',
       intervalMs: Number(process.env.INTERVAL_MS) || 3000,
       oversPerInnings: Number(process.env.OVERS_PER_INNINGS) || 5,
-      onBall: (row, score) => hub.broadcast(row.match_id, toBallMessage(row, score)),
+      onBall: (row, score) => {
+        hub.broadcast(row.match_id, toBallMessage(row, score));
+        // AI commentary: fire-and-forget, never blocks the live feed.
+        generateCommentary(row)
+          .then(async ({ text }) => {
+            await store.setCommentary(row.match_id, row.seq, text);
+            hub.broadcast(row.match_id, { type: 'commentary', matchId: row.match_id, ballSeq: row.seq, commentary: text });
+          })
+          .catch((e) => console.error('commentary failed:', e.message));
+        if (overFinished(row, score)) {
+          scoreOver({ store: predStore, hub }, row.match_id, row.innings, row.over)
+            .catch((e) => console.error('scoring failed:', e.message));
+        }
+      },
     });
     await sim.init();
     sim.start();
