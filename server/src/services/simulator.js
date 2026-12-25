@@ -50,7 +50,8 @@ class Simulator {
         console.error('simulator error:', e.message);
         // Another instance inserted balls (e.g. during a deploy overlap): resync from the DB and carry on.
         if (e.code === '23505') { try { await this.init(); } catch (_) { /* retry next tick */ } }
-      }      this.timer = setTimeout(tick, this.intervalMs);
+      }
+      this.timer = setTimeout(tick, this.intervalMs);
     };
     this.timer = setTimeout(tick, this.intervalMs);
   }
