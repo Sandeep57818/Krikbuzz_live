@@ -7,6 +7,7 @@ const { Simulator } = require('./services/simulator');
 const { toBallMessage } = require('./services/messages');
 const predStore = require('./services/predictionStore');
 const { generateCommentary } = require('./services/commentary');
+const { notifyWicket } = require('./services/pushService');
 const { overFinished, scoreOver } = require('./services/predictionService');
 
 if (!process.env.JWT_SECRET) {
@@ -31,6 +32,8 @@ server.listen(PORT, async () => {
       oversPerInnings: Number(process.env.OVERS_PER_INNINGS) || 5,
       onBall: (row, score) => {
         hub.broadcast(row.match_id, toBallMessage(row, score));
+        // Web Push for wickets: fire-and-forget as well.
+        if (row.is_wicket) notifyWicket(row, score).catch((e) => console.error('wicket push failed:', e.message));
         // AI commentary: fire-and-forget, never blocks the live feed.
         generateCommentary(row)
           .then(async ({ text }) => {
