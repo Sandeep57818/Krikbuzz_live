@@ -2,7 +2,7 @@
 
 A real-time cricket match centre: a ball simulator drives an always-live demo match (`demo`), every ball is stored with a sequence number and fanned out to all fans over WebSockets, and fans can predict overs, chat, and ask questions. AI writes commentary, moderates chat, answers questions from stored data and summarises innings.
 
-- **Live app:** [PASTE VERCEL URL]
+- **Live app:** https://krikbuzz-live-xi-rouge.vercel.app/
 - **API:** https://krikbuzz-live-yu3g.onrender.com (`/api/health`)
 - **Architecture:** see [ARCHITECTURE.md](ARCHITECTURE.md)
 
