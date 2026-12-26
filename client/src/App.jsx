@@ -122,7 +122,7 @@ function AuthDialog({ onClose, onAuth }) {
   const [busy, setBusy] = useState(false);
   const first = useRef(null);
   useEffect(() => {
-    if (first.current) first.current.focus();
+    if (first.current) first.current.focus({ preventScroll: true });
     const esc = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
@@ -450,6 +450,7 @@ const TABS = [['live', 'Live'], ['predict', 'Predict'], ['chat', 'Chat'], ['ask'
 export default function App() {
   const [auth, setAuth] = useAuth();
   const [showAuth, setShowAuth] = useState(false);
+  const closeAuth = useCallback(() => setShowAuth(false), []);
   const [notice, setNotice] = useState('');
   const [tab, setTab] = useState('live');
   const m = useMatch(MATCH);
@@ -514,7 +515,7 @@ export default function App() {
       </main>
 
       <footer className="foot">Krikbuzz Live runs a simulated match, so every feature can be tried at any time.</footer>
-      {showAuth && <AuthDialog onClose={() => setShowAuth(false)} onAuth={setAuth} />}
+      {showAuth && <AuthDialog onClose={closeAuth} onAuth={setAuth} />}
     </div>
   );
 }
