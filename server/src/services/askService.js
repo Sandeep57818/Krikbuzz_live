@@ -41,6 +41,7 @@ async function answerQuestion(matchId, question, { store, llm = llmDefault }) {
   const cur = sb.current;
   if (!cur) return { answer: 'No deliveries have been bowled yet, so there is nothing to report.', intent };
   const inn = cur.innings, bat = teamsFor(inn).bat;
+  const inLabel = sb.match ? `the ${sb.match.inningsNo === 2 ? '2nd' : '1st'} innings` : 'the current innings';
 
   switch (intent) {
     case 'target': {
@@ -54,30 +55,30 @@ async function answerQuestion(matchId, question, { store, llm = llmDefault }) {
       return { answer: lr ? `Last completed match: ${lr.text} (${lr.scores}).` : 'No match has finished yet.', intent };
     }
     case 'current_score':
-      return { answer: `In innings ${inn}, ${bat} are ${cur.runs}/${cur.wickets} after ${cur.overs} overs (run rate ${cur.runRate}).`, intent };
+      return { answer: `In ${inLabel}, ${bat} are ${cur.runs}/${cur.wickets} after ${cur.overs} overs (run rate ${cur.runRate}).`, intent };
     case 'run_rate':
-      return { answer: `The current run rate in innings ${inn} is ${cur.runRate} after ${cur.overs} overs.`, intent };
+      return { answer: `The current run rate in ${inLabel} is ${cur.runRate} after ${cur.overs} overs.`, intent };
     case 'wickets':
-      return { answer: `${bat} have lost ${cur.wickets} wicket${cur.wickets === 1 ? '' : 's'} in innings ${inn}.`, intent };
+      return { answer: `${bat} have lost ${cur.wickets} wicket${cur.wickets === 1 ? '' : 's'} in ${inLabel}.`, intent };
     case 'top_scorer': {
       const [a, b] = await Promise.all([store.topBatter(matchId, inn), store.topBatter(matchId, null)]);
-      const p1 = a ? `In the current innings (innings ${inn}), ${a.name} leads with ${a.runs} runs.` : `Nobody has scored off the bat yet in innings ${inn}.`;
-      const p2 = b ? ` Across all deliveries stored for this match, ${b.name} has the most runs with ${b.runs}.` : '';
+      const p1 = a ? `In ${inLabel} (${bat} batting), ${a.name} leads with ${a.runs} runs.` : `Nobody has scored off the bat yet in ${inLabel}.`;
+      const p2 = b ? ` Across all deliveries recorded so far, ${b.name} has the most runs with ${b.runs}.` : '';
       return { answer: p1 + p2, intent };
     }
     case 'top_wicket_taker': {
       const [a, b] = await Promise.all([store.topBowler(matchId, inn), store.topBowler(matchId, null)]);
-      const p1 = a ? `In the current innings (innings ${inn}), ${a.name} leads with ${a.wickets} wicket${a.wickets === 1 ? '' : 's'}.` : `No bowler has taken a wicket yet in innings ${inn}.`;
-      const p2 = b ? ` Across all deliveries stored for this match, ${b.name} has the most wickets with ${b.wickets}.` : '';
+      const p1 = a ? `In ${inLabel} (${bat} batting), ${a.name} leads with ${a.wickets} wicket${a.wickets === 1 ? '' : 's'}.` : `No bowler has taken a wicket yet in ${inLabel}.`;
+      const p2 = b ? ` Across all deliveries recorded so far, ${b.name} has the most wickets with ${b.wickets}.` : '';
       return { answer: p1 + p2, intent };
     }
     case 'boundaries': {
       const c = await store.counts(matchId, inn);
-      return { answer: `In innings ${inn} there have been ${c.fours} fours and ${c.sixes} sixes.`, intent };
+      return { answer: `In ${inLabel} there have been ${c.fours} fours and ${c.sixes} sixes.`, intent };
     }
     case 'extras': {
       const c = await store.counts(matchId, inn);
-      return { answer: `In innings ${inn} there are ${c.extras} extras (${c.wides} wides, ${c.noballs} no-balls).`, intent };
+      return { answer: `In ${inLabel} there are ${c.extras} extras (${c.wides} wides, ${c.noballs} no-balls).`, intent };
     }
     case 'last_ball': {
       const l = await store.getLast(matchId);

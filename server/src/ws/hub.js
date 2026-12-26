@@ -65,7 +65,14 @@ function createHub({ server, store }) {
     }
   }
 
-  return { broadcast, close: () => { clearInterval(heartbeat); wss.close(); } };
+  function watchers(matchId) {
+    const room = rooms.get(matchId);
+    let n = 0;
+    if (room) for (const ws of room) if (ws.readyState === WebSocket.OPEN) n++;
+    return n;
+  }
+
+  return { broadcast, watchers, close: () => { clearInterval(heartbeat); wss.close(); } };
 }
 
 module.exports = { createHub };

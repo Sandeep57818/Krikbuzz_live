@@ -35,4 +35,10 @@ async function allowedOvers(store, matchId, sim) {
   return [at(base), at(base + 1)];
 }
 
-module.exports = { BUCKETS, bucketOf, pointsFor, overFinished, scoreOver, allowedOvers };
+// Accepts the natural "last over + 1" even at the end of an innings: it maps to over 1+ of the next innings.
+function normalizeOver(innings, over, perInnings) {
+  if (over <= perInnings) return { innings, over };
+  return { innings: innings + Math.floor((over - 1) / perInnings), over: ((over - 1) % perInnings) + 1 };
+}
+
+module.exports = { normalizeOver, BUCKETS, bucketOf, pointsFor, overFinished, scoreOver, allowedOvers };

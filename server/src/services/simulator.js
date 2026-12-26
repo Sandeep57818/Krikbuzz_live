@@ -83,12 +83,14 @@ class Simulator {
 
   start() {
     const tick = async () => {
+      const t0 = Date.now();
       try { await this.next(); } catch (e) {
         console.error('simulator error:', e.message);
         // Another instance inserted balls (e.g. during a deploy overlap): resync from the DB and carry on.
         if (e.code === '23505') { try { await this.init(); } catch (_) { /* retry next tick */ } }
       }
-      this.timer = setTimeout(tick, this.intervalMs);
+      // fixed rate: the time spent inserting is subtracted, so the gap between balls stays at intervalMs
+      this.timer = setTimeout(tick, Math.max(0, this.intervalMs - (Date.now() - t0)));
     };
     this.timer = setTimeout(tick, this.intervalMs);
   }

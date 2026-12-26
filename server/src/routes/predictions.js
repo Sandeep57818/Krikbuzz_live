@@ -1,7 +1,7 @@
 const express = require('express');
 const ballStore = require('../services/ballStore');
 const predStore = require('../services/predictionStore');
-const { BUCKETS, allowedOvers } = require('../services/predictionService');
+const { BUCKETS, allowedOvers, normalizeOver } = require('../services/predictionService');
 const { requireAuth } = require('../middleware/auth');
 
 const store = { ...ballStore, ...predStore };
@@ -11,10 +11,12 @@ router.post('/:id/predictions', requireAuth, async (req, res, next) => {
   try {
     const { id } = req.params;
     const b = req.body || {};
-    const innings = Number(b.innings), over = Number(b.over);
-    if (!Number.isInteger(innings) || !Number.isInteger(over) || innings < 1 || over < 1) {
+    const rawInnings = Number(b.innings), rawOver = Number(b.over);
+    if (!Number.isInteger(rawInnings) || !Number.isInteger(rawOver) || rawInnings < 1 || rawOver < 1) {
       return res.status(400).json({ error: 'innings and over must be positive integers' });
     }
+    const sim = (req.app.locals.simulators || {})[id];
+    const { innings, over } = normalizeOver(rawInnings, rawOver, sim ? sim.maxLegal / 6 : Number(process.env.OVERS_PER_INNINGS) || 5);
     if (!BUCKETS.includes(b.bucket)) {
       return res.status(400).json({ error: `bucket must be one of ${BUCKETS.join(', ')}` });
     }
@@ -23,7 +25,7 @@ router.post('/:id/predictions', requireAuth, async (req, res, next) => {
     if (await store.overHasBalls(id, innings, over)) {
       return res.status(409).json({ error: 'Predictions for this over are locked', code: 'locked' });
     }
-    const allowed = await allowedOvers(store, id, (req.app.locals.simulators || {})[id]);
+    const allowed = await allowedOvers(store, id, sim);
     if (!allowed.some((a) => a.innings === innings && a.over === over)) {
       return res.status(400).json({ error: 'You can only predict the upcoming overs', allowed });
     }
