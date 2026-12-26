@@ -71,6 +71,11 @@ function PushToggle() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => { if (supported) isSubscribed().then(setOn).catch(() => {}); }, [supported]);
+  useEffect(() => {
+    if (!err) return undefined;
+    const timer = window.setTimeout(() => setErr(''), 5000);
+    return () => window.clearTimeout(timer);
+  }, [err]);
   if (!supported) return null;
   async function toggle() {
     setBusy(true); setErr('');
