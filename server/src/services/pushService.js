@@ -4,10 +4,17 @@ const { teamsFor } = require('./ballGenerator');
 let configured = false;
 function isConfigured() {
   if (configured) return true;
-  const { VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv } = process.env;
+  const pub = (process.env.VAPID_PUBLIC_KEY || '').trim();
+  const priv = (process.env.VAPID_PRIVATE_KEY || '').trim();
   if (!pub || !priv) return false;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@krikbuzz.test', pub, priv);
-  configured = true;
+  try {
+    webpush.setVapidDetails((process.env.VAPID_SUBJECT || 'mailto:admin@krikbuzz.test').trim(), pub, priv);
+    configured = true;
+  } catch (e) {
+    // A bad value must never crash a request: log the exact reason and report "not configured".
+    console.error('Push disabled, invalid VAPID settings:', e.message);
+    return false;
+  }
   return true;
 }
 
