@@ -1,9 +1,11 @@
 const llmDefault = require('./llm');
 const { teamsFor } = require('./ballGenerator');
 
-const INTENTS = ['top_scorer', 'top_wicket_taker', 'current_score', 'run_rate', 'wickets', 'boundaries', 'extras', 'last_ball'];
+const INTENTS = ['target', 'last_result', 'top_scorer', 'top_wicket_taker', 'current_score', 'run_rate', 'wickets', 'boundaries', 'extras', 'last_ball'];
 
 const RULES = [
+  ['target', /target|runs (needed|required)|required (run )?rate|chas(e|ing)|need(s)? (to )?score/],
+  ['last_result', /who won|last match|previous match|match result|\bresult\b/],
   ['top_scorer', /top[- ]?scor|highest scor|most runs|leading (run|bat)|best bat|scored (the )?most|man of the match/],
   ['top_wicket_taker', /most wickets|top wicket|best bowl|leading wicket|wicket[- ]?taker|taken (the )?most wickets/],
   ['last_ball', /last (ball|delivery)|previous (ball|delivery)|latest (ball|delivery)|what just happened/],
@@ -41,6 +43,16 @@ async function answerQuestion(matchId, question, { store, llm = llmDefault }) {
   const inn = cur.innings, bat = teamsFor(inn).bat;
 
   switch (intent) {
+    case 'target': {
+      const m = sb.match;
+      if (!m || m.target == null) return { answer: `The first innings is in progress (${bat} ${cur.runs}/${cur.wickets} after ${cur.overs} overs), so there is no target yet.`, intent };
+      if (m.required === 0) return { answer: `${bat} have reached the target of ${m.target}.`, intent };
+      return { answer: `${bat} need ${m.required} more run${m.required === 1 ? '' : 's'} from ${m.ballsLeft} ball${m.ballsLeft === 1 ? '' : 's'} to chase a target of ${m.target} (required rate ${m.requiredRate}).`, intent };
+    }
+    case 'last_result': {
+      const lr = sb.match && sb.match.lastResult;
+      return { answer: lr ? `Last completed match: ${lr.text} (${lr.scores}).` : 'No match has finished yet.', intent };
+    }
     case 'current_score':
       return { answer: `In innings ${inn}, ${bat} are ${cur.runs}/${cur.wickets} after ${cur.overs} overs (run rate ${cur.runRate}).`, intent };
     case 'run_rate':

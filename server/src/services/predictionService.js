@@ -23,13 +23,16 @@ async function scoreOver({ store, hub }, matchId, innings, over) {
 }
 
 // Overs a fan may still predict: the over in progress/upcoming and the one after it.
+// An over beyond the innings length rolls into over 1+ of the next innings.
 async function allowedOvers(store, matchId, sim) {
   const last = await store.getLast(matchId);
   if (!last) return [{ innings: 1, over: 1 }];
   if (sim && sim.inningsOver()) return [{ innings: last.innings + 1, over: 1 }];
+  const overs = sim ? sim.maxLegal / 6 : Number(process.env.OVERS_PER_INNINGS) || 5;
   const agg = await store.getInningsAgg(matchId, last.innings);
   const base = Math.floor(agg.legalBalls / 6) + 1;
-  return [{ innings: last.innings, over: base }, { innings: last.innings, over: base + 1 }];
+  const at = (o) => (o <= overs ? { innings: last.innings, over: o } : { innings: last.innings + 1, over: o - overs });
+  return [at(base), at(base + 1)];
 }
 
 module.exports = { BUCKETS, bucketOf, pointsFor, overFinished, scoreOver, allowedOvers };
