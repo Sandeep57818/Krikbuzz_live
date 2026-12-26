@@ -1,6 +1,7 @@
 // Postgres access for balls. Simulator and hub depend on this interface, so tests can swap in a memory store.
 const db = require('../db');
 const { format } = require('./scoreboard');
+const { buildMatchInfo } = require('./matchInfo');
 
 const COLS = 'match_id, seq, innings, over, ball_in_over, batter, bowler, runs, extras, extra_type, is_wicket, wicket_type, is_legal';
 
@@ -42,14 +43,24 @@ module.exports = {
   async setCommentary(matchId, seq, text) {
     await db.query('UPDATE balls SET commentary = $3 WHERE match_id = $1 AND seq = $2', [matchId, seq, text]);
   },
+  async getRecentInnings(matchId, n = 4) {
+    const { rows } = await db.query(`${AGG} GROUP BY innings ORDER BY innings DESC LIMIT $2`, [matchId, n]);
+    return rows.map((r) => ({ ...aggRow(r), lastSeq: num(r.last_seq) }));
+  },
+  async getInningsBalls(matchId, innings) {
+    const { rows } = await db.query('SELECT batter, is_wicket FROM balls WHERE match_id = $1 AND innings = $2 ORDER BY seq ASC', [matchId, innings]);
+    return rows;
+  },
   async getScoreboard(matchId) {
-    const { rows } = await db.query(`${AGG} GROUP BY innings ORDER BY innings DESC LIMIT 2`, [matchId]);
+    const rows = await module.exports.getRecentInnings(matchId, 4);
+    const strip = ({ lastSeq, ...agg }) => agg; // eslint-disable-line no-unused-vars
     const [cur, prev] = rows;
     return {
       matchId,
-      lastSeq: cur ? num(cur.last_seq) : 0,
-      current: cur ? format(aggRow(cur)) : null,
-      previous: prev ? format(aggRow(prev)) : null,
+      lastSeq: cur ? cur.lastSeq : 0,
+      current: cur ? format(strip(cur)) : null,
+      previous: prev ? format(strip(prev)) : null,
+      match: buildMatchInfo(rows.map(strip)),
     };
   },
 };

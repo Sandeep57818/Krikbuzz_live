@@ -16,6 +16,15 @@ function memoryStore() {
     },
     insert: async (match_id, seq, b) => { const r = { match_id, seq, commentary: null, created_at: new Date(), ...b }; balls.push(r); return r; },
     getSince: async (m, since) => balls.filter((b) => b.seq > since),
+    getRecentInnings: async (m, n) => {
+      const by = {};
+      for (const b of balls) {
+        const a = by[b.innings] || (by[b.innings] = { innings: b.innings, runs: 0, wickets: 0, legalBalls: 0, lastSeq: 0 });
+        a.runs += b.runs + b.extras; if (b.is_wicket) a.wickets++; if (b.is_legal) a.legalBalls++; a.lastSeq = b.seq;
+      }
+      return Object.values(by).sort((x, y) => y.innings - x.innings).slice(0, n);
+    },
+    getInningsBalls: async (m, innings) => balls.filter((b) => b.innings === innings).map((b) => ({ batter: b.batter, is_wicket: b.is_wicket })),
   };
 }
 

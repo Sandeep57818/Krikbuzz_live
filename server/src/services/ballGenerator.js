@@ -25,7 +25,8 @@ function pick(rng, table) {
 
 function generateBall(ctx, rng = Math.random) {
   const { bat, bowl } = teamsFor(ctx.innings);
-  const crease = [Math.min(ctx.wickets, 10), Math.min(ctx.wickets + 1, 10)];
+  // ctx.crease holds the squad indexes of the two batters at the crease (so a dismissed batter never returns).
+  const crease = ctx.crease || [Math.min(ctx.wickets, 10), Math.min(ctx.wickets + 1, 10)];
   const batter = PLAYERS[bat][crease[ctx.legalBalls % 2]];
   const over = Math.floor(ctx.legalBalls / 6) + 1;
   const bowler = BOWLERS[bowl][(over - 1) % 5];
@@ -50,4 +51,4 @@ function generateBall(ctx, rng = Math.random) {
   return { innings: ctx.innings, over, ball_in_over, batter, bowler, runs, extras, extra_type, is_wicket, wicket_type, is_legal };
 }
 
-module.exports = { generateBall, teamsFor };
+module.exports = { generateBall, teamsFor, PLAYERS };
